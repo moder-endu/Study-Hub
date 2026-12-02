@@ -15,7 +15,8 @@
     <DefaultLanguage>en-US</DefaultLanguage>
     <MinimumVisualStudioVersion>17.0</MinimumVisualStudioVersion>
     <AppxPackage>false</AppxPackage>
-    <BundlerExtraArgs Condition="'$(BundlerExtraArgs)' == ''">--minify false --config metro.windows.config.js</BundlerExtraArgs>
+    <BundleEntryFile Condition="'$(BundleEntryFile)' == ''">src/platforms/windows/index.ts</BundleEntryFile>
+    <BundlerExtraArgs Condition="'$(BundlerExtraArgs)' == ''">--minify false --config config/metro/windows.js</BundlerExtraArgs>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="ReactNativeWindowsProps">

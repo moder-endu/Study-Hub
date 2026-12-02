@@ -1,14 +1,14 @@
 {
   "name": "study-hub",
   "version": "1.0.0",
-  "main": "expo-entry.ts",
+  "main": "src/platforms/android/index.ts",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "windows": "cross-env STUDY_HUB_PLATFORM=windows rnc-cli run-windows",
     "typecheck": "tsc --noEmit",
     "windows:release": "cross-env STUDY_HUB_PLATFORM=windows rnc-cli run-windows --release",
-    "linux": "cross-env STUDY_HUB_PLATFORM=linux rnc-cli run-linux --entry-file index.linux.js"
+    "linux": "cross-env STUDY_HUB_PLATFORM=linux rnc-cli run-linux --entry-file src/platforms/linux/index.ts"
   },
   "private": true,
   "dependencies": {

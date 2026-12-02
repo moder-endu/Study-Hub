@@ -48,7 +48,7 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR 
   settings.JavaScriptBundleFile(L"index.windows");
 
   // JS Entry file to use when loading from Metro:
-  settings.DebugBundlePath(L"index");
+  settings.DebugBundlePath(L"src/platforms/windows/index");
 
 #if BUNDLE
   // Disable hot reload - bundle will be loaded from prebuilt bundle file.

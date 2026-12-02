@@ -42,6 +42,7 @@ El primer comando genera el paquete JavaScript y abre la ventana. El segundo act
 - `src/features/home/HomeScreen.tsx` contiene la pantalla inicial. Añade el código de cada funcionalidad en su propia carpeta dentro de `src/features/`.
 - `assets/` contiene los recursos que utiliza la configuración de Expo.
 - `windows/` contiene la solución de Visual Studio y el proyecto nativo. Conserva estos archivos en Git.
-- `expo-entry.ts`, `index.windows.js` e `index.linux.js` registran la aplicación compartida en su plataforma.
+- `src/platforms/` contiene los puntos de entrada de Android, Windows y Linux, que registran la misma aplicación.
+- `config/metro/` contiene la configuración específica de Windows. Los archivos que Expo, Metro, React Native CLI y GTKX buscan por nombre permanecen en la raíz.
 
 Expo SDK 56 y React Native Windows 0.85 comparten React Native 0.85. Comprueba qué plataformas admite una dependencia nativa antes de importarla desde el código compartido.

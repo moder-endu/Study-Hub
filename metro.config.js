@@ -1,6 +1,6 @@
 switch (process.env.STUDY_HUB_PLATFORM) {
   case 'windows':
-    module.exports = require('./metro.windows.config');
+    module.exports = require('./config/metro/windows');
     break;
   case 'linux': {
     const { getDefaultConfig } = require('@react-native/metro-config');
