@@ -1,12 +1,19 @@
 name: Build Study Hub 1.0.0
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        options: [all, android, windows]
+        default: all
 permissions:
   contents: read
 env:
   SOURCE_SHA: e1dda4c68652334eb4ec17dbdf07f80af543eb13
 jobs:
   android:
+    if: inputs.platform != 'windows'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +27,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci && npm run typecheck
+      - name: Exclude desktop hosts from Expo Android autolinking
+        run: npm pkg set 'expo.autolinking.android.exclude[0]=react-native-windows' 'expo.autolinking.android.exclude[1]=react-native-gtkx'
       - run: npx expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
       - working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
@@ -41,6 +50,7 @@ jobs:
           path: Study-Hub-1.0.0-android-test-signed.apk
           if-no-files-found: error
   windows:
+    if: inputs.platform != 'android'
     runs-on: windows-2025-vs2026
     env:
       STUDY_HUB_PLATFORM: windows
@@ -52,11 +62,18 @@ jobs:
         with:
           node-version: '24.23.0'
       - uses: microsoft/setup-msbuild@v2
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the Windows autolinking files
+        run: npx rnc-cli autolink-windows --sln windows/StudyHub.sln --proj windows/StudyHub/StudyHub.vcxproj
       - name: Build unpackaged Release x64
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'studyhub-win'
-          msbuild windows/StudyHub.sln -t:StudyHub -restore -m -p:RestorePackagesConfig=true -p:Configuration=Release -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true "-p:OutDir=$out/"
+          $sdkInclude = "${env:ProgramFiles(x86)}/Windows Kits/10/Include"
+          $sdk = Get-ChildItem $sdkInclude -Directory | Where-Object {
+            $_.Name -match '^10\.0\.\d+\.0$' -and (Test-Path (Join-Path $_.FullName 'um/windows.h'))
+          } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'No Windows SDK with C++ headers is installed' }
+          msbuild windows/StudyHub.sln -t:StudyHub -restore -m -p:RestorePackagesConfig=true -p:Configuration=Release -p:Platform=x64 "-p:WindowsTargetPlatformVersion=$($sdk.Name)" -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true "-p:OutDir=$out/" "-p:BundleSourceMapDir=$out/sourcemaps/react"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify and package
         run: |
@@ -71,12 +88,28 @@ jobs:
           if ([BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 60) + 4) -ne 0x8664) { throw 'Expected x64 PE' }
           Get-ChildItem $out -Filter '*.dll' | Select-Object Name
           if (!(Get-ChildItem $out -Filter 'Microsoft.ReactNative.dll')) { throw 'Missing RNW runtime' }
-          $files = Get-ChildItem $out | Where-Object Extension -NotIn '.pdb','.lib','.exp','.iobj','.ipdb','.ilk'
+          Copy-Item LICENSE $out
+          $files = Get-ChildItem $out -Exclude 'sourcemaps' | Where-Object Extension -NotIn '.pdb','.lib','.exp','.iobj','.ipdb','.ilk'
           Compress-Archive -Path $files.FullName -DestinationPath Study-Hub-1.0.0-windows-x64.zip
           $check = Join-Path $env:RUNNER_TEMP 'studyhub-zip-check'
           Expand-Archive Study-Hub-1.0.0-windows-x64.zip $check
           foreach ($file in @('StudyHub.exe','Bundle/index.windows.bundle','Microsoft.ReactNative.dll')) {
             if ((Get-FileHash (Join-Path $out $file)).Hash -ne (Get-FileHash (Join-Path $check $file)).Hash) { throw "Archive mismatch: $file" }
+          }
+      - name: Launch the extracted application
+        run: |
+          $check = Join-Path $env:RUNNER_TEMP 'studyhub-zip-check'
+          $app = Start-Process (Join-Path $check 'StudyHub.exe') -WorkingDirectory $check -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "StudyHub.exe exited with code $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'Study Hub') { return }
+            }
+            throw 'The Study Hub window did not appear'
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
           }
       - uses: actions/upload-artifact@v4
         with:
