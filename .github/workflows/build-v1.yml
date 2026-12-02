@@ -1,5 +1,8 @@
 name: Build Study Hub 1.0.0
-on: push
+on:
+  push:
+    branches: [build/study-hub-v1.0.0]
+  workflow_dispatch:
 permissions:
   contents: read
 env:
