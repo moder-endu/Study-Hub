@@ -20,6 +20,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci && npm run typecheck
+      - name: Exclude desktop hosts from Expo Android autolinking
+        run: npm pkg set 'expo.autolinking.android.exclude[0]=react-native-windows' 'expo.autolinking.android.exclude[1]=react-native-gtkx'
       - run: npx expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
       - working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
