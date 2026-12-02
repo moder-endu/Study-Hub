@@ -1,9 +1,5 @@
 name: Build Study Hub 1.0.0
 on:
-  push:
-    branches: [build/study-hub-v1.0.0]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +7,6 @@ env:
   SOURCE_SHA: e1dda4c68652334eb4ec17dbdf07f80af543eb13
 jobs:
   android:
-    if: github.event_name != 'pull_request' || github.head_ref == 'build/study-hub-v1.0.0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +41,6 @@ jobs:
           path: Study-Hub-1.0.0-android-test-signed.apk
           if-no-files-found: error
   windows:
-    if: github.event_name != 'pull_request' || github.head_ref == 'build/study-hub-v1.0.0'
     runs-on: windows-2025-vs2026
     env:
       STUDY_HUB_PLATFORM: windows
@@ -68,6 +62,7 @@ jobs:
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'studyhub-win'
           $exe = Join-Path $out 'StudyHub.exe'
+          Copy-Item windows/StudyHub/Bundle -Destination $out -Recurse -Force
           $bundle = Join-Path $out 'Bundle/index.windows.bundle'
           foreach ($file in @($exe, $bundle)) {
             if (!(Test-Path $file) -or (Get-Item $file).Length -eq 0) { throw "Missing or empty: $file" }
