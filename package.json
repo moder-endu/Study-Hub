@@ -1,0 +1,33 @@
+{
+  "name": "study-hub",
+  "version": "1.0.0",
+  "main": "expo-entry.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "windows": "cross-env STUDY_HUB_PLATFORM=windows rnc-cli run-windows",
+    "typecheck": "tsc --noEmit",
+    "windows:release": "cross-env STUDY_HUB_PLATFORM=windows rnc-cli run-windows --release",
+    "linux": "cross-env STUDY_HUB_PLATFORM=linux rnc-cli run-linux --entry-file index.linux.js"
+  },
+  "private": true,
+  "dependencies": {
+    "expo": "~56.0.24",
+    "react": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-windows": "0.85.2"
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "20.0.0",
+    "@react-native/metro-config": "0.85.3",
+    "@types/react": "~19.2.2",
+    "cross-env": "^10.1.0",
+    "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": "^24.3.0"
+  },
+  "optionalDependencies": {
+    "react-native-gtkx": "0.4.0"
+  }
+}
