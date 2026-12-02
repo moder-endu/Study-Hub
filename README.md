@@ -1,6 +1,6 @@
 # Study Hub
 
-Base de una aplicación de estudio en TypeScript. Android usa Expo. Windows usa React Native Windows con WinAppSDK y Linux usa React Native GTKX con GTK4. Las tres plataformas comparten la pantalla de `App.tsx`.
+Base de una aplicación de estudio en TypeScript. Android usa Expo. Windows usa React Native Windows con WinAppSDK y Linux usa React Native GTKX con GTK4. Las tres plataformas comparten el código de `src/`.
 
 ## Instalación
 
@@ -36,6 +36,12 @@ npm run linux -- --dev --port 8082
 
 El primer comando genera el paquete JavaScript y abre la ventana. El segundo activa la recarga en caliente en el puerto 8082 para poder desarrollar Android y Linux a la vez.
 
-## Código compartido
+## Estructura del proyecto
 
-`expo-entry.ts`, `index.windows.js` e `index.linux.js` arrancan la misma pantalla en cada plataforma. Expo SDK 56 y React Native Windows 0.85 comparten React Native 0.85. Comprueba qué plataformas admite una dependencia nativa antes de importarla desde el código compartido.
+- `src/App.tsx` reúne las pantallas y es el punto de entrada del código compartido.
+- `src/features/home/HomeScreen.tsx` contiene la pantalla inicial. Añade el código de cada funcionalidad en su propia carpeta dentro de `src/features/`.
+- `assets/` contiene los recursos que utiliza la configuración de Expo.
+- `windows/` contiene la solución de Visual Studio y el proyecto nativo. Conserva estos archivos en Git.
+- `expo-entry.ts`, `index.windows.js` e `index.linux.js` registran la aplicación compartida en su plataforma.
+
+Expo SDK 56 y React Native Windows 0.85 comparten React Native 0.85. Comprueba qué plataformas admite una dependencia nativa antes de importarla desde el código compartido.

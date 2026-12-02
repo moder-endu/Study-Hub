@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 //this is a comment
-export default function App() {
+export function HomeScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.content}>
