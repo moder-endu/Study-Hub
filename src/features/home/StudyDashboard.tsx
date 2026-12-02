@@ -107,7 +107,7 @@ export function StudyDashboard() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f1f3fa' },
+  screen: { flex: 1, backgroundColor: '#1836a4' },
   scroll: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 48, paddingBottom: 32 },
   content: { width: '100%', maxWidth: 720, gap: 16 },
   brand: { color: '#3e39a2', fontSize: 16, fontWeight: '700' },
