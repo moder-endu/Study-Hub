@@ -1,0 +1,83 @@
+name: Build Study Hub 1.0.0
+on: push
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: e1dda4c68652334eb4ec17dbdf07f80af543eb13
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.23.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci && npm run typecheck
+      - run: npx expo prebuild --platform android --no-install
+      - working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Verify the test-signed release APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature
+          grep -q 'CN=Android Debug' /tmp/apk-signature
+          "$TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging
+          grep -q "name='com.moderendu.studyhub'.*versionName='1.0.0'" /tmp/apk-badging
+          unzip -tq "$APK"
+          unzip -p "$APK" assets/index.android.bundle > /tmp/studyhub-android.bundle
+          test -s /tmp/studyhub-android.bundle
+          cp "$APK" Study-Hub-1.0.0-android-test-signed.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Study-Hub-1.0.0-android-test-signed.apk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025-vs2026
+    env:
+      STUDY_HUB_PLATFORM: windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.23.0'
+      - uses: microsoft/setup-msbuild@v2
+      - run: npm ci
+      - name: Build unpackaged Release x64
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'studyhub-win'
+          msbuild windows/StudyHub.sln -t:StudyHub -restore -m -p:RestorePackagesConfig=true -p:Configuration=Release -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true "-p:OutDir=$out/"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify and package
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'studyhub-win'
+          $exe = Join-Path $out 'StudyHub.exe'
+          $bundle = Join-Path $out 'Bundle/index.windows.bundle'
+          foreach ($file in @($exe, $bundle)) {
+            if (!(Test-Path $file) -or (Get-Item $file).Length -eq 0) { throw "Missing or empty: $file" }
+          }
+          $pe = [IO.File]::ReadAllBytes($exe)
+          if ([BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 60) + 4) -ne 0x8664) { throw 'Expected x64 PE' }
+          Get-ChildItem $out -Filter '*.dll' | Select-Object Name
+          if (!(Get-ChildItem $out -Filter 'Microsoft.ReactNative.dll')) { throw 'Missing RNW runtime' }
+          $files = Get-ChildItem $out | Where-Object Extension -NotIn '.pdb','.lib','.exp','.iobj','.ipdb','.ilk'
+          Compress-Archive -Path $files.FullName -DestinationPath Study-Hub-1.0.0-windows-x64.zip
+          $check = Join-Path $env:RUNNER_TEMP 'studyhub-zip-check'
+          Expand-Archive Study-Hub-1.0.0-windows-x64.zip $check
+          foreach ($file in @('StudyHub.exe','Bundle/index.windows.bundle','Microsoft.ReactNative.dll')) {
+            if ((Get-FileHash (Join-Path $out $file)).Hash -ne (Get-FileHash (Join-Path $check $file)).Hash) { throw "Archive mismatch: $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Study-Hub-1.0.0-windows-x64.zip
+          if-no-files-found: error
