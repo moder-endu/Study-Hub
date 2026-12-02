@@ -2,6 +2,8 @@ name: Build Study Hub 1.0.0
 on:
   push:
     branches: [build/study-hub-v1.0.0]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,6 +11,7 @@ env:
   SOURCE_SHA: e1dda4c68652334eb4ec17dbdf07f80af543eb13
 jobs:
   android:
+    if: github.event_name != 'pull_request' || github.head_ref == 'build/study-hub-v1.0.0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci && npm run typecheck
-      - run: npx expo prebuild --platform android --no-install
+      - run: npx expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
       - working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
       - name: Verify the test-signed release APK
@@ -43,6 +46,7 @@ jobs:
           path: Study-Hub-1.0.0-android-test-signed.apk
           if-no-files-found: error
   windows:
+    if: github.event_name != 'pull_request' || github.head_ref == 'build/study-hub-v1.0.0'
     runs-on: windows-2025-vs2026
     env:
       STUDY_HUB_PLATFORM: windows
