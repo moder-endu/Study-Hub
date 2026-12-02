@@ -1,13 +1,19 @@
 name: Build Study Hub 1.0.0
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        options: [all, android, windows]
+        default: all
 permissions:
   contents: read
 env:
   SOURCE_SHA: e1dda4c68652334eb4ec17dbdf07f80af543eb13
 jobs:
   android:
-    if: github.ref != 'refs/heads/build/study-hub-v1-windows-retry'
+    if: inputs.platform != 'windows'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +50,7 @@ jobs:
           path: Study-Hub-1.0.0-android-test-signed.apk
           if-no-files-found: error
   windows:
+    if: inputs.platform != 'android'
     runs-on: windows-2025-vs2026
     env:
       STUDY_HUB_PLATFORM: windows
@@ -64,7 +71,7 @@ jobs:
             $_.Name -match '^10\.0\.\d+\.0$' -and (Test-Path (Join-Path $_.FullName 'um/windows.h'))
           } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
           if (!$sdk) { throw 'No Windows SDK with C++ headers is installed' }
-          msbuild windows/StudyHub.sln -t:StudyHub -restore -m -p:RestorePackagesConfig=true -p:Configuration=Release -p:Platform=x64 "-p:WindowsTargetPlatformVersion=$($sdk.Name)" -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true "-p:OutDir=$out/"
+          msbuild windows/StudyHub.sln -t:StudyHub -restore -m -p:RestorePackagesConfig=true -p:Configuration=Release -p:Platform=x64 "-p:WindowsTargetPlatformVersion=$($sdk.Name)" -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true "-p:OutDir=$out/" "-p:BundleSourceMapDir=$out/sourcemaps/react"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify and package
         run: |
@@ -80,7 +87,7 @@ jobs:
           Get-ChildItem $out -Filter '*.dll' | Select-Object Name
           if (!(Get-ChildItem $out -Filter 'Microsoft.ReactNative.dll')) { throw 'Missing RNW runtime' }
           Copy-Item LICENSE $out
-          $files = Get-ChildItem $out | Where-Object Extension -NotIn '.pdb','.lib','.exp','.iobj','.ipdb','.ilk'
+          $files = Get-ChildItem $out -Exclude 'sourcemaps' | Where-Object Extension -NotIn '.pdb','.lib','.exp','.iobj','.ipdb','.ilk'
           Compress-Archive -Path $files.FullName -DestinationPath Study-Hub-1.0.0-windows-x64.zip
           $check = Join-Path $env:RUNNER_TEMP 'studyhub-zip-check'
           Expand-Archive Study-Hub-1.0.0-windows-x64.zip $check
