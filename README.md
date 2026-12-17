@@ -6,6 +6,8 @@ Puedes crear, editar, completar, reabrir y borrar tareas, deshacer el último bo
 
 ## Instalación
 
+Después de instalar las dependencias con `npm ci`, ejecuta `make check` con GNU Make para comprobar los tipos de las tres plataformas sin iniciar un emulador.
+
 Instala Node.js 24 (24.3 o superior dentro de la versión 24).
 
 ```sh
