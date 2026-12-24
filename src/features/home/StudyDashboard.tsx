@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { exportTasks, MAX_BACKUP_LENGTH, MAX_TITLE_LENGTH, readTaskBackup, type Task } from './taskBackup';
+import { rememberRemoval, restoreTask, type RemovedTask } from './taskList';
 
 type Filter = 'Todas' | 'Pendientes' | 'Hechas';
 
@@ -17,7 +18,7 @@ export function StudyDashboard() {
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState<Filter>('Todas');
   const [editing, setEditing] = useState<number | null>(null);
-  const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null);
+  const [removed, setRemoved] = useState<RemovedTask | null>(null);
   const [showBackup, setShowBackup] = useState(false);
   const [backup, setBackup] = useState('');
   const [backupMessage, setBackupMessage] = useState('');
@@ -54,18 +55,14 @@ export function StudyDashboard() {
   }
 
   function deleteTask(task: Task) {
-    setRemoved({ task, index: tasks.findIndex(item => item.id === task.id) });
+    setRemoved(rememberRemoval(tasks, task));
     setTasks(current => current.filter(item => item.id !== task.id));
     if (editing === task.id) resetEditor();
   }
 
   function undoDelete() {
     if (!removed) return;
-    setTasks(current => [
-      ...current.slice(0, removed.index),
-      removed.task,
-      ...current.slice(removed.index),
-    ]);
+    setTasks(current => restoreTask(current, removed));
     setRemoved(null);
     setFilter('Todas');
   }

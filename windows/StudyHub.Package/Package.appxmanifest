@@ -9,7 +9,7 @@
   <Identity
     Name="StudyHub"
     Publisher="CN=StudyHub"
-    Version="1.0.0.0" />
+    Version="1.0.1.0" />
 
   <Properties>
     <DisplayName>Study Hub</DisplayName>
